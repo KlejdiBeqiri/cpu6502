@@ -26,55 +26,43 @@ struct CPU {
     void step() {
         switch (fetch()) {
             case 0xA9:
-                A = fetch();
-                setZN(A);
+                LD(IMM(), A);
                 break;
             case 0xA5:
-                A = memory[fetch()];
-                setZN(A);
+                LD(ZPG(), A);
                 break;
             case 0xA2:
-                X = fetch();
-                setZN(X);
+                LD(IMM(), X);
                 break;
             case 0xA0:
-                Y = fetch();
-                setZN(Y);
+                LD(IMM(), Y);
                 break;
-            case 0xB5: {
-                A = memory[static_cast<uint8_t>(fetch() + X)];
-                setZN(A);
+            case 0xB5:
+                LD(ZPX(), A);
                 break;
-            }
             case 0xAD:
-                A = memory[wordAddress()];
-                setZN(A);
+                LD(ABS(), A);
                 break;
             case 0xBD:
-                A = memory[static_cast<uint16_t>(wordAddress() + X)];
-                setZN(A);
+                LD(ABX(), A);
                 break;
             case 0xB9:
-                A = memory[static_cast<uint16_t>(wordAddress() + Y)];
-                setZN(A);
+                LD(ABY(), A);
                 break;
-            case 0xA1: {
-                uint8_t temp = fetch() + X;
-                A = memory[memory[static_cast<uint8_t>(temp + 1)] << 8 | memory[temp]];
-                setZN(A);
+            case 0xA1:
+                LD(INX(), A);
                 break;
-            }
-            case 0xB1: {
-                uint16_t temp = fetch();
-                temp = memory[temp] | memory[static_cast<uint8_t>(temp + 1)] << 8;
-                temp += Y;
-                A = memory[temp];
-                setZN(A);
+            case 0xB1:
+                LD(INY(), A);
                 break;
-            }
             default:
                 break;
         }
+    }
+
+    void LD(uint16_t address, uint8_t &myRegister) {
+        myRegister = memory[address];
+        setZN(myRegister);
     }
 
     uint16_t wordAddress() {
@@ -87,6 +75,44 @@ struct CPU {
         PS &= ~(FLAG_Z | FLAG_N);
         if (myRegister == 0) PS = PS | FLAG_Z;
         if (myRegister & 0x80) PS = PS | FLAG_N;
+    }
+
+    uint16_t IMM() {
+        uint16_t address = PC;
+        PC++;
+        return address;
+    }
+
+    uint16_t ZPG() {
+        return fetch();
+    }
+
+    uint16_t ZPX() {
+        return static_cast<uint8_t>(fetch() + X);
+    }
+
+    uint16_t ABS() {
+        return wordAddress();
+    }
+
+    uint16_t ABX() {
+        return static_cast<uint16_t>(wordAddress() + X);
+    }
+
+    uint16_t ABY() {
+        return static_cast<uint16_t>(wordAddress() + Y);
+    }
+
+    uint16_t INX() {
+        uint8_t temp = fetch() + X;
+        return memory[static_cast<uint8_t>(temp + 1)] << 8 | memory[temp];
+    }
+
+    uint16_t INY() {
+        uint16_t temp = fetch();
+        temp = memory[temp] | memory[static_cast<uint8_t>(temp + 1)] << 8;
+        temp += Y;
+        return temp;
     }
 };
 
