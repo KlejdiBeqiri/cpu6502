@@ -79,6 +79,15 @@ struct CPU {
             case 0xBC:
                 LD(ABX(), Y);
                 break;
+            case 0x85:
+                STR(ZPG(), A);
+                break;
+            case 0x95:
+                STR(ZPX(), A);
+                break;
+            case 0x8D:
+                STR(ABS(), A);
+                break;
             default:
                 break;
         }
@@ -87,6 +96,10 @@ struct CPU {
     void LD(uint16_t address, uint8_t &myRegister) {
         myRegister = memory[address];
         setZN(myRegister);
+    }
+
+    void STR(uint16_t address, uint8_t &myRegister) {
+        memory[address] = myRegister;
     }
 
     uint16_t wordAddress() {
