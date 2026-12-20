@@ -27,26 +27,47 @@ struct CPU {
         switch (fetch()) {
             case 0xA9:
                 A = fetch();
-                LD_statusFlags(A);
+                setZN(A);
                 break;
             case 0xA5:
                 A = memory[fetch()];
-                LD_statusFlags(A);
+                setZN(A);
                 break;
             case 0xA2:
                 X = fetch();
-                LD_statusFlags(X);
+                setZN(X);
                 break;
             case 0xA0:
                 Y = fetch();
-                LD_statusFlags(Y);
+                setZN(Y);
                 break;
+            case 0xB5: {
+                A = memory[static_cast<uint8_t>(fetch() + X)];
+                setZN(A);
+                break;
+            }
+            case 0xAD: {
+                uint16_t address = fetch();
+                address |= fetch() << 8;
+                A = memory[address];
+                setZN(A);
+                break;
+            }
+            case 0xBD: {
+                uint16_t address = fetch();
+                address |= fetch() << 8;
+                address += X;
+                A = memory[address];
+                setZN(A);
+                break;
+            }
+
             default:
                 break;
         }
     }
 
-    void LD_statusFlags(uint8_t myRegister) {
+    void setZN(uint8_t myRegister) {
         PS &= ~(FLAG_Z | FLAG_N);
         if (myRegister == 0) PS = PS | FLAG_Z;
         if (myRegister & 0x80) PS = PS | FLAG_N;
