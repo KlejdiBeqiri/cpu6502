@@ -31,12 +31,6 @@ struct CPU {
             case 0xA5:
                 LD(ZPG(), A);
                 break;
-            case 0xA2:
-                LD(IMM(), X);
-                break;
-            case 0xA0:
-                LD(IMM(), Y);
-                break;
             case 0xB5:
                 LD(ZPX(), A);
                 break;
@@ -54,6 +48,36 @@ struct CPU {
                 break;
             case 0xB1:
                 LD(INY(), A);
+                break;
+            case 0xA2:
+                LD(IMM(), X);
+                break;
+            case 0xA6:
+                LD(ZPG(), X);
+                break;
+            case 0xB6:
+                LD(ZPY(), X);
+                break;
+            case 0xAE:
+                LD(ABS(), X);
+                break;
+            case 0xBE:
+                LD(ABY(), X);
+                break;
+            case 0xA0:
+                LD(IMM(), Y);
+                break;
+            case 0xA4:
+                LD(ZPG(), Y);
+                break;
+            case 0xB4:
+                LD(ZPX(), Y);
+                break;
+            case 0xAC:
+                LD(ABS(), Y);
+                break;
+            case 0xBC:
+                LD(ABX(), Y);
                 break;
             default:
                 break;
@@ -89,6 +113,10 @@ struct CPU {
 
     uint16_t ZPX() {
         return static_cast<uint8_t>(fetch() + X);
+    }
+
+    uint16_t ZPY() {
+        return static_cast<uint8_t>(fetch() + Y);
     }
 
     uint16_t ABS() {
