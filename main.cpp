@@ -46,13 +46,29 @@ struct CPU {
                 setZN(A);
                 break;
             }
-            case 0xAD: {
+            case 0xAD:
                 A = memory[wordAddress()];
                 setZN(A);
                 break;
-            }
-            case 0xBD: {
+            case 0xBD:
                 A = memory[static_cast<uint16_t>(wordAddress() + X)];
+                setZN(A);
+                break;
+            case 0xB9:
+                A = memory[static_cast<uint16_t>(wordAddress() + Y)];
+                setZN(A);
+                break;
+            case 0xA1: {
+                uint8_t temp = fetch() + X;
+                A = memory[memory[static_cast<uint8_t>(temp + 1)] << 8 | memory[temp]];
+                setZN(A);
+                break;
+            }
+            case 0xB1: {
+                uint16_t temp = fetch();
+                temp = memory[temp] | memory[static_cast<uint8_t>(temp + 1)] << 8;
+                temp += Y;
+                A = memory[temp];
                 setZN(A);
                 break;
             }
