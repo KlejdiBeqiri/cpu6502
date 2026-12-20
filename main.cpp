@@ -47,24 +47,24 @@ struct CPU {
                 break;
             }
             case 0xAD: {
-                uint16_t address = fetch();
-                address |= fetch() << 8;
-                A = memory[address];
+                A = memory[wordAddress()];
                 setZN(A);
                 break;
             }
             case 0xBD: {
-                uint16_t address = fetch();
-                address |= fetch() << 8;
-                address += X;
-                A = memory[address];
+                A = memory[static_cast<uint16_t>(wordAddress() + X)];
                 setZN(A);
                 break;
             }
-
             default:
                 break;
         }
+    }
+
+    uint16_t wordAddress() {
+        uint16_t address = fetch();
+        address |= fetch() << 8;
+        return address;
     }
 
     void setZN(uint8_t myRegister) {
