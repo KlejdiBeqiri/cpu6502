@@ -88,6 +88,24 @@ struct CPU {
             case 0x8D:
                 STR(ABS(), A);
                 break;
+            case 0xAA:
+                TA(X, A);
+                break;
+            case 0xA8:
+                TA(Y, A);
+                break;
+            case 0xBA:
+                TA(X, SP);
+                break;
+            case 0x8A:
+                TA(A, X);
+                break;
+            case 0x9A:
+                TA(SP, X);
+                break;
+            case 0x98:
+                TA(A, Y);
+                break;
             default:
                 break;
         }
@@ -96,6 +114,11 @@ struct CPU {
     void LD(uint16_t address, uint8_t &myRegister) {
         myRegister = memory[address];
         setZN(myRegister);
+    }
+
+    void TA(uint8_t target, uint8_t source) {
+        target = source;
+        setZN(target);
     }
 
     void STR(uint16_t address, uint8_t &myRegister) {
