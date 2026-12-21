@@ -6,8 +6,11 @@ constexpr uint8_t FLAG_Z = 1 << 1;
 constexpr uint8_t FLAG_I = 1 << 2;
 constexpr uint8_t FLAG_D = 1 << 3;
 constexpr uint8_t FLAG_B = 1 << 4;
+constexpr uint8_t FLAG_U = 1 << 5;
 constexpr uint8_t FLAG_V = 1 << 6;
 constexpr uint8_t FLAG_N = 1 << 7;
+
+constexpr uint16_t STACK_BASE = 0x0100;
 
 struct CPU {
     uint8_t A, X, Y;  //registers
@@ -24,7 +27,8 @@ struct CPU {
     }
 
     void step() {
-        switch (fetch()) {
+        uint8_t opcode = fetch();
+        switch (opcode) {
             case 0xA9:
                 LD(IMM(), A);
                 break;
@@ -88,6 +92,36 @@ struct CPU {
             case 0x8D:
                 STR(ABS(), A);
                 break;
+            case 0x9D:
+                STR(ABX(), A);
+                break;
+            case 0x99:
+                STR(ABY(), A);
+                break;
+            case 0x81:
+                STR(INX(), A);
+                break;
+            case 0x91:
+                STR(INY(), A);
+                break;
+            case 0x86:
+                STR(ZPG(), X);
+                break;
+            case 0x96:
+                STR(ZPY(), X);
+                break;
+            case 0x8E:
+                STR(ABS(), X);
+                break;
+            case 0x84:
+                STR(ZPG(), Y);
+                break;
+            case 0x94:
+                STR(ZPX(), Y);
+                break;
+            case 0x8C:
+                STR(ABS(), Y);
+                break;
             case 0xAA:
                 TA(X, A);
                 break;
@@ -101,12 +135,30 @@ struct CPU {
                 TA(A, X);
                 break;
             case 0x9A:
-                TA(SP, X);
+                TXS(SP, X);
                 break;
             case 0x98:
                 TA(A, Y);
                 break;
+            case 0x48: // PHA
+                push(A);
+                break;
+            case 0x08: // PHP
+                push(PS | FLAG_B | FLAG_U);
+                break;
+            case 0x68: // PLA
+                A = pull();
+                setZN(A);
+                break;
+            case 0x28: { // PLP
+                uint8_t pulled = pull();
+                PS = (PS & (FLAG_B | FLAG_U)) | (pulled & ~(FLAG_B | FLAG_U));
+                break;
+            }
             default:
+                std::cerr << "Unknown opcode 0x" << std::hex << (int)opcode
+                          << " at 0x" << (int)static_cast<uint16_t>(PC - 1)
+                          << std::dec << "\n";
                 break;
         }
     }
@@ -116,13 +168,27 @@ struct CPU {
         setZN(myRegister);
     }
 
-    void TA(uint8_t target, uint8_t source) {
+    void TA(uint8_t &target, uint8_t source) {
         target = source;
         setZN(target);
     }
 
-    void STR(uint16_t address, uint8_t &myRegister) {
+    void TXS(uint8_t &target, uint8_t source) {
+        target = source;
+    }
+
+    void STR(const uint16_t address, const uint8_t &myRegister) {
         memory[address] = myRegister;
+    }
+
+    void push(uint8_t value) {
+        memory[static_cast<uint16_t>(STACK_BASE + SP)] = value;
+        SP--;
+    }
+
+    uint8_t pull() {
+        SP++;
+        return memory[static_cast<uint16_t>(STACK_BASE + SP)];
     }
 
     uint16_t wordAddress() {
