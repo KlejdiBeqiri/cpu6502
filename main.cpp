@@ -156,28 +156,28 @@ struct CPU {
                 break;
             }
             case 0x29:
-                AND(IMM());
+                AND(memory[IMM()]);
                 break;
             case 0x25:
-                AND(ZPG());
+                AND(memory[ZPG()]);
                 break;
             case 0x35:
-                AND(ZPX());
+                AND(memory[ZPX()]);
                 break;
             case 0x2D:
-                AND(ABS());
+                AND(memory[ABS()]);
                 break;
             case 0x3D:
-                AND(ABX());
+                AND(memory[ABX()]);
                 break;
             case 0x39:
-                AND(ABY());
+                AND(memory[ABY()]);
                 break;
             case 0x21:
-                AND(INX());
+                AND(memory[INX()]);
                 break;
             case 0x31:
-                AND(INY());
+                AND(memory[INY()]);
                 break;
             default:
                 std::cerr << "Unknown opcode 0x" << std::hex << (int)opcode
