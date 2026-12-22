@@ -227,6 +227,12 @@ struct CPU {
             case 0x11:
                 ORA(memory[INY()]);
                 break;
+            case 0x24:
+                BIT(memory[ZPG()]);
+                break;
+            case 0x2C:
+                BIT(memory[ABS()]);
+                break;
             default:
                 std::cerr << "Unknown opcode 0x" << std::hex << (int)opcode
                           << " at 0x" << (int)static_cast<uint16_t>(PC - 1)
@@ -276,6 +282,15 @@ struct CPU {
     void ORA(uint8_t memoryContent) {
         A = A | memoryContent;
         setZN(A);
+    }
+
+    void BIT(uint8_t memoryContent) {
+        PS &= ~(FLAG_V | FLAG_N | FLAG_Z);
+        PS = PS | (memoryContent & 0b11000000);
+
+        if ((A & memoryContent) == 0) {
+            PS |= FLAG_Z;
+        }
     }
 
     uint16_t wordAddress() {
