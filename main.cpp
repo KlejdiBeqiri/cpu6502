@@ -177,7 +177,31 @@ struct CPU {
                 AND(memory[INX()]);
                 break;
             case 0x31:
-                AND(memory[INY()]);
+                EOR(memory[INY()]);
+                break;
+            case 0x49:
+                EOR(memory[IMM()]);
+                break;
+            case 0x45:
+                EOR(memory[ZPG()]);
+                break;
+            case 0x55:
+                EOR(memory[ZPX()]);
+                break;
+            case 0x4D:
+                EOR(memory[ABS()]);
+                break;
+            case 0x5D:
+                EOR(memory[ABX()]);
+                break;
+            case 0x59:
+                EOR(memory[ABY()]);
+                break;
+            case 0x41:
+                EOR(memory[INX()]);
+                break;
+            case 0x51:
+                EOR(memory[INY()]);
                 break;
             default:
                 std::cerr << "Unknown opcode 0x" << std::hex << (int)opcode
@@ -217,6 +241,11 @@ struct CPU {
 
     void AND(uint8_t memoryContent) {
         A = A & memoryContent;
+        setZN(A);
+    }
+
+    void EOR(uint8_t memoryContent) {
+        A = A ^ memoryContent;
         setZN(A);
     }
 
