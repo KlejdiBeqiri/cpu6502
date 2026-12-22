@@ -177,7 +177,7 @@ struct CPU {
                 AND(memory[INX()]);
                 break;
             case 0x31:
-                EOR(memory[INY()]);
+                AND(memory[INY()]);
                 break;
             case 0x49:
                 EOR(memory[IMM()]);
@@ -202,6 +202,30 @@ struct CPU {
                 break;
             case 0x51:
                 EOR(memory[INY()]);
+                break;
+            case 0x09:
+                ORA(memory[IMM()]);
+                break;
+            case 0x05:
+                ORA(memory[ZPG()]);
+                break;
+            case 0x15:
+                ORA(memory[ZPX()]);
+                break;
+            case 0x0D:
+                ORA(memory[ABS()]);
+                break;
+            case 0x1D:
+                ORA(memory[ABX()]);
+                break;
+            case 0x19:
+                ORA(memory[ABY()]);
+                break;
+            case 0x01:
+                ORA(memory[INX()]);
+                break;
+            case 0x11:
+                ORA(memory[INY()]);
                 break;
             default:
                 std::cerr << "Unknown opcode 0x" << std::hex << (int)opcode
@@ -246,6 +270,11 @@ struct CPU {
 
     void EOR(uint8_t memoryContent) {
         A = A ^ memoryContent;
+        setZN(A);
+    }
+
+    void ORA(uint8_t memoryContent) {
+        A = A | memoryContent;
         setZN(A);
     }
 
