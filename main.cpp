@@ -21,7 +21,7 @@ struct CPU {
     uint8_t memory[64 * 1024];
 
     uint8_t fetch() {
-        uint8_t temp = memory[PC];
+        const uint8_t temp = memory[PC];
         PC++;
         return temp;
     }
@@ -155,6 +155,30 @@ struct CPU {
                 PS = (PS & (FLAG_B | FLAG_U)) | (pulled & ~(FLAG_B | FLAG_U));
                 break;
             }
+            case 0x29:
+                AND(IMM());
+                break;
+            case 0x25:
+                AND(ZPG());
+                break;
+            case 0x35:
+                AND(ZPX());
+                break;
+            case 0x2D:
+                AND(ABS());
+                break;
+            case 0x3D:
+                AND(ABX());
+                break;
+            case 0x39:
+                AND(ABY());
+                break;
+            case 0x21:
+                AND(INX());
+                break;
+            case 0x31:
+                AND(INY());
+                break;
             default:
                 std::cerr << "Unknown opcode 0x" << std::hex << (int)opcode
                           << " at 0x" << (int)static_cast<uint16_t>(PC - 1)
@@ -189,6 +213,11 @@ struct CPU {
     uint8_t pull() {
         SP++;
         return memory[static_cast<uint16_t>(STACK_BASE + SP)];
+    }
+
+    void AND(uint8_t memoryContent) {
+        A = A & memoryContent;
+        setZN(A);
     }
 
     uint16_t wordAddress() {
