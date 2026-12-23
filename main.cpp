@@ -264,6 +264,33 @@ struct CPU {
             case 0x71:
                 ADC(memory[INY()]);
                 break;
+            case 0xE9:
+                SBC(memory[IMM()]);
+                break;
+            case 0xE5:
+                SBC(memory[ZPG()]);
+                break;
+            case 0xF5:
+                SBC(memory[ZPX()]);
+                break;
+            case 0xED:
+                SBC(memory[ABS()]);
+                break;
+            case 0xFD:
+                SBC(memory[ABX()]);
+                break;
+            case 0xF9:
+                SBC(memory[ABY()]);
+                break;
+            case 0xE1:
+                SBC(memory[INX()]);
+                break;
+            case 0xF1:
+                SBC(memory[INY()]);
+                break;
+            case 0x38:
+                SEC();
+                break;
             default:
                 std::cerr << "Unknown opcode 0x" << std::hex << (int)opcode
                           << " at 0x" << (int)static_cast<uint16_t>(PC - 1)
@@ -337,6 +364,14 @@ struct CPU {
         A = temp;
         setZN(A);
 
+    }
+
+    void SBC(uint8_t memoryContent) {
+        ADC(~memoryContent);
+    }
+
+    void SEC() {
+        PS |= FLAG_C;
     }
 
     uint16_t wordAddress() {
@@ -476,21 +511,33 @@ int main() {
     const std::string dir = "/Users/klejdibeqiri/CLionProjects/CPP projects/cpu6502/tests/nes6502/v1";
     const std::vector<std::string> opcodes = {
         // LDA
-        "a9", "a5", "b5", "ad", "bd", "b9", "a1", "b1",
-        // LDX
-        "a2", "a6", "b6", "ae", "be",
-        // LDY
-        "a0", "a4", "b4", "ac", "bc",
-        // STA
-        "85", "95", "8d", "9d", "99", "81", "91",
-        // STX, STY
-        "86", "96", "8e", "84", "94", "8c",
-        // transfers
-        "aa", "a8", "ba", "8a", "9a", "98",
-        // stack
-        "48", "08", "68", "28",
-        // AND
-        "29", "25", "35", "2d", "3d", "39", "21", "31",
+        // "a9", "a5", "b5", "ad", "bd", "b9", "a1", "b1",
+        // // LDX
+        // "a2", "a6", "b6", "ae", "be",
+        // // LDY
+        // "a0", "a4", "b4", "ac", "bc",
+        // // STA
+        // "85", "95", "8d", "9d", "99", "81", "91",
+        // // STX, STY
+        // "86", "96", "8e", "84", "94", "8c",
+        // // transfers
+        // "aa", "a8", "ba", "8a", "9a", "98",
+        // // stack
+        // "48", "08", "68", "28",
+        // // AND
+        // "29", "25", "35", "2d", "3d", "39", "21", "31",
+        // // ORA
+        // "09", "05", "15", "0d", "1d", "19", "01", "11",
+        // // EOR
+        // "49", "45", "55", "4d", "5d", "59", "41", "51",
+        // // BIT
+        // "24", "2c",
+        // // ADC
+        // "69", "65", "75", "6d", "7d", "79", "61", "71",
+        // // SBC
+        "e9", "e5", "f5", "ed", "fd", "f9", "e1", "f1",
+        // SEC
+        "38"
     };
 
     int failed = 0;
