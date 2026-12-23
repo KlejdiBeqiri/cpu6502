@@ -1,3 +1,3 @@
 cmake-build-debug/
-tests/nes6502/
+tests/
 .idea/
