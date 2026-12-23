@@ -291,6 +291,30 @@ struct CPU {
             case 0x38:
                 SEC();
                 break;
+            case 0xC9:
+                CMP(memory[IMM()]);
+                break;
+            case 0xC5:
+                CMP(memory[ZPG()]);
+                break;
+            case 0xD5:
+                CMP(memory[ZPX()]);
+                break;
+            case 0xCD:
+                CMP(memory[ABS()]);
+                break;
+            case 0xDD:
+                CMP(memory[ABX()]);
+                break;
+            case 0xD9:
+                CMP(memory[ABY()]);
+                break;
+            case 0xC1:
+                CMP(memory[INX()]);
+                break;
+            case 0xD1:
+                CMP(memory[INY()]);
+                break;
             default:
                 std::cerr << "Unknown opcode 0x" << std::hex << (int)opcode
                           << " at 0x" << (int)static_cast<uint16_t>(PC - 1)
@@ -372,6 +396,15 @@ struct CPU {
 
     void SEC() {
         PS |= FLAG_C;
+    }
+
+    void CMP(uint8_t memoryContent) {
+        PS &= ~(FLAG_C | FLAG_Z | FLAG_N);
+
+        if (memoryContent == A) PS |= FLAG_Z;
+        if (memoryContent <= A) PS |= FLAG_C;
+
+        if ((A - memoryContent) & 0b10000000) PS |= FLAG_N;
     }
 
     uint16_t wordAddress() {
@@ -535,9 +568,11 @@ int main() {
         // // ADC
         // "69", "65", "75", "6d", "7d", "79", "61", "71",
         // // SBC
-        "e9", "e5", "f5", "ed", "fd", "f9", "e1", "f1",
-        // SEC
-        "38"
+        // "e9", "e5", "f5", "ed", "fd", "f9", "e1", "f1",
+        // // SEC
+        // "38"
+        // // CMP
+        "c9", "c5", "d5", "cd", "dd", "d9", "c1", "d1"
     };
 
     int failed = 0;
