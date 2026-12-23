@@ -1,5 +1,12 @@
 #include <iostream>
 #include <cstdint>
+#include <cstdio>
+#include <fstream>
+#include <memory>
+#include <cstring>
+#include <string>
+#include <vector>
+#include "json.hpp"
 
 constexpr uint8_t FLAG_C = 1 << 0;
 constexpr uint8_t FLAG_Z = 1 << 1;
@@ -233,6 +240,30 @@ struct CPU {
             case 0x2C:
                 BIT(memory[ABS()]);
                 break;
+            case 0x69:
+                ADC(memory[IMM()]);
+                break;
+            case 0x65:
+                ADC(memory[ZPG()]);
+                break;
+            case 0x75:
+                ADC(memory[ZPX()]);
+                break;
+            case 0x6D:
+                ADC(memory[ABS()]);
+                break;
+            case 0x7D:
+                ADC(memory[ABX()]);
+                break;
+            case 0x79:
+                ADC(memory[ABY()]);
+                break;
+            case 0x61:
+                ADC(memory[INX()]);
+                break;
+            case 0x71:
+                ADC(memory[INY()]);
+                break;
             default:
                 std::cerr << "Unknown opcode 0x" << std::hex << (int)opcode
                           << " at 0x" << (int)static_cast<uint16_t>(PC - 1)
@@ -293,6 +324,21 @@ struct CPU {
         }
     }
 
+    void ADC(uint8_t memoryContent) {
+        uint16_t temp = memoryContent + A + (PS & FLAG_C);
+        PS &= ~(FLAG_C);
+
+        if (temp > 0xFF) {
+            PS |= FLAG_C;
+        }
+
+        setV(temp, memoryContent);
+
+        A = temp;
+        setZN(A);
+
+    }
+
     uint16_t wordAddress() {
         uint16_t address = fetch();
         address |= fetch() << 8;
@@ -303,6 +349,13 @@ struct CPU {
         PS &= ~(FLAG_Z | FLAG_N);
         if (myRegister == 0) PS = PS | FLAG_Z;
         if (myRegister & 0x80) PS = PS | FLAG_N;
+    }
+
+    void setV(uint8_t result, uint8_t memoryContent) {
+        PS &= ~FLAG_V;
+        if ((result ^ A) & (result ^ memoryContent) & FLAG_N) {
+            PS |= FLAG_V;
+        }
     }
 
     uint16_t IMM() {
@@ -348,8 +401,102 @@ struct CPU {
     }
 };
 
-int main() {
-    CPU cpu{};
+using json = nlohmann::json;
 
+// Real chips don't store B and bit 5 in the status register, so ignore them when comparing.
+constexpr uint8_t PS_MASK = static_cast<uint8_t>(~(FLAG_B | FLAG_U));
+
+void loadState(CPU &cpu, const json &s) {
+    std::memset(cpu.memory, 0, sizeof(cpu.memory));
+    cpu.PC = static_cast<uint16_t>(s["pc"].get<int>());
+    cpu.SP = static_cast<uint8_t>(s["s"].get<int>());
+    cpu.A  = static_cast<uint8_t>(s["a"].get<int>());
+    cpu.X  = static_cast<uint8_t>(s["x"].get<int>());
+    cpu.Y  = static_cast<uint8_t>(s["y"].get<int>());
+    cpu.PS = static_cast<uint8_t>(s["p"].get<int>()) & PS_MASK;
+    for (const auto &entry : s["ram"]) {
+        cpu.memory[entry[0].get<int>()] = static_cast<uint8_t>(entry[1].get<int>());
+    }
+}
+
+// Returns an empty string if the CPU matches the expected state, otherwise a description of the first mismatch.
+std::string compareState(const CPU &cpu, const json &s) {
+    auto check = [](const char *what, int got, int want) -> std::string {
+        if (got == want) return "";
+        return std::string(what) + ": got 0x" + [&] {
+            char buf[32]; snprintf(buf, sizeof buf, "%X, expected 0x%X", got, want); return std::string(buf);
+        }();
+    };
+
+    std::string err;
+    if (!(err = check("PC", cpu.PC, s["pc"].get<int>())).empty()) return err;
+    if (!(err = check("SP", cpu.SP, s["s"].get<int>())).empty()) return err;
+    if (!(err = check("A",  cpu.A,  s["a"].get<int>())).empty()) return err;
+    if (!(err = check("X",  cpu.X,  s["x"].get<int>())).empty()) return err;
+    if (!(err = check("Y",  cpu.Y,  s["y"].get<int>())).empty()) return err;
+    if (!(err = check("PS", cpu.PS & PS_MASK, s["p"].get<int>() & PS_MASK)).empty()) return err;
+
+    for (const auto &entry : s["ram"]) {
+        int addr = entry[0].get<int>();
+        std::string what = "memory[0x" + [&] { char b[16]; snprintf(b, sizeof b, "%X", addr); return std::string(b); }() + "]";
+        if (!(err = check(what.c_str(), cpu.memory[addr], entry[1].get<int>())).empty()) return err;
+    }
+    return "";
+}
+
+// Runs every test in one opcode file. Returns true if all passed.
+bool runOpcode(CPU &cpu, const std::string &dir, const std::string &opcode) {
+    std::ifstream file(dir + "/" + opcode + ".json");
+    if (!file) {
+        std::cout << opcode << ": file not found\n";
+        return false;
+    }
+    json tests = json::parse(file);
+
+    int passed = 0;
+    for (const auto &t : tests) {
+        loadState(cpu, t["initial"]);
+        cpu.step();
+        std::string err = compareState(cpu, t["final"]);
+        if (err.empty()) {
+            passed++;
+        } else {
+            std::cout << "FAIL " << opcode << "  " << t["name"].get<std::string>()
+                      << "  ->  " << err << "\n";
+            return false;   // stop at the first failure for this opcode
+        }
+    }
+    std::cout << "PASS " << opcode << "  (" << passed << " tests)\n";
+    return true;
+}
+
+int main() {
+    auto cpu = std::make_unique<CPU>();   // 64 KB struct: keep it off the stack
+
+    const std::string dir = "/Users/klejdibeqiri/CLionProjects/CPP projects/cpu6502/tests/nes6502/v1";
+    const std::vector<std::string> opcodes = {
+        // LDA
+        "a9", "a5", "b5", "ad", "bd", "b9", "a1", "b1",
+        // LDX
+        "a2", "a6", "b6", "ae", "be",
+        // LDY
+        "a0", "a4", "b4", "ac", "bc",
+        // STA
+        "85", "95", "8d", "9d", "99", "81", "91",
+        // STX, STY
+        "86", "96", "8e", "84", "94", "8c",
+        // transfers
+        "aa", "a8", "ba", "8a", "9a", "98",
+        // stack
+        "48", "08", "68", "28",
+        // AND
+        "29", "25", "35", "2d", "3d", "39", "21", "31",
+    };
+
+    int failed = 0;
+    for (const auto &op : opcodes) {
+        if (!runOpcode(*cpu, dir, op)) failed++;
+    }
+    std::cout << (failed == 0 ? "All opcodes passed\n" : "Some opcodes failed\n");
     return 0;
 }
