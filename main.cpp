@@ -324,6 +324,15 @@ struct CPU {
             case 0xEC:
                 CMP(memory[ABS()], X);
                 break;
+            case 0xC0:
+                CMP(memory[IMM()], Y);
+                break;
+            case 0xC4:
+                CMP(memory[ZPG()], Y);
+                break;
+            case 0xCC:
+                CMP(memory[ABS()], Y);
+                break;
             default:
                 std::cerr << "Unknown opcode 0x" << std::hex << (int)opcode
                           << " at 0x" << (int)static_cast<uint16_t>(PC - 1)
@@ -583,7 +592,9 @@ int main() {
         // // CMP
         // "c9", "c5", "d5", "cd", "dd", "d9", "c1", "d1"
         // // CPX
-        "e0", "e4", "ec"
+        // "e0", "e4", "ec"
+        // // CPY
+        "c0", "c4", "cc"
     };
 
     int failed = 0;
