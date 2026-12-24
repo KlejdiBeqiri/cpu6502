@@ -369,6 +369,21 @@ struct CPU {
             case 0x88:
                 DEC(Y);
                 break;
+            case 0x0A:
+                ASL(A);
+                break;
+            case 0x06:
+                ASL(memory[ZPG()]);
+                break;
+            case 0x16:
+                ASL(memory[ZPX()]);
+                break;
+            case 0x0E:
+                ASL(memory[ABS()]);
+                break;
+            case 0x1E:
+                ASL(memory[ABX()]);
+                break;
             default:
                 std::cerr << "Unknown opcode 0x" << std::hex << (int)opcode
                           << " at 0x" << (int)static_cast<uint16_t>(PC - 1)
@@ -468,6 +483,12 @@ struct CPU {
 
     void DEC(uint8_t &target) {
         target--;
+        setZN(target);
+    }
+
+    void ASL(uint8_t &target) {
+        PS = PS & ~FLAG_C | ((target & 0b10000000) >> 7);
+        target <<= 1;
         setZN(target);
     }
 
@@ -648,11 +669,13 @@ int main() {
         // // INY
         // "c8"
         // DEC
-        "c6", "d6", "ce", "de",
-        // DEX
-        "ca",
-        // DEY
-        "88"
+        // "c6", "d6", "ce", "de",
+        // // DEX
+        // "ca",
+        // // DEY
+        // "88"
+        // ASL
+        "0a", "06", "16", "0e", "1e"
     };
 
     int failed = 0;
