@@ -292,28 +292,37 @@ struct CPU {
                 SEC();
                 break;
             case 0xC9:
-                CMP(memory[IMM()]);
+                CMP(memory[IMM()], A);
                 break;
             case 0xC5:
-                CMP(memory[ZPG()]);
+                CMP(memory[ZPG()], A);
                 break;
             case 0xD5:
-                CMP(memory[ZPX()]);
+                CMP(memory[ZPX()], A);
                 break;
             case 0xCD:
-                CMP(memory[ABS()]);
+                CMP(memory[ABS()], A);
                 break;
             case 0xDD:
-                CMP(memory[ABX()]);
+                CMP(memory[ABX()], A);
                 break;
             case 0xD9:
-                CMP(memory[ABY()]);
+                CMP(memory[ABY()], A);
                 break;
             case 0xC1:
-                CMP(memory[INX()]);
+                CMP(memory[INX()], A);
                 break;
             case 0xD1:
-                CMP(memory[INY()]);
+                CMP(memory[INY()], A);
+                break;
+            case 0xE0:
+                CMP(memory[IMM()], X);
+                break;
+            case 0xE4:
+                CMP(memory[ZPG()], X);
+                break;
+            case 0xEC:
+                CMP(memory[ABS()], X);
                 break;
             default:
                 std::cerr << "Unknown opcode 0x" << std::hex << (int)opcode
@@ -398,13 +407,13 @@ struct CPU {
         PS |= FLAG_C;
     }
 
-    void CMP(uint8_t memoryContent) {
+    void CMP(uint8_t memoryContent, uint8_t myRegister) {
         PS &= ~(FLAG_C | FLAG_Z | FLAG_N);
 
-        if (memoryContent == A) PS |= FLAG_Z;
-        if (memoryContent <= A) PS |= FLAG_C;
+        if (memoryContent == myRegister) PS |= FLAG_Z;
+        if (memoryContent <= myRegister) PS |= FLAG_C;
 
-        if ((A - memoryContent) & 0b10000000) PS |= FLAG_N;
+        if ((myRegister - memoryContent) & 0b10000000) PS |= FLAG_N;
     }
 
     uint16_t wordAddress() {
@@ -572,7 +581,9 @@ int main() {
         // // SEC
         // "38"
         // // CMP
-        "c9", "c5", "d5", "cd", "dd", "d9", "c1", "d1"
+        // "c9", "c5", "d5", "cd", "dd", "d9", "c1", "d1"
+        // // CPX
+        "e0", "e4", "ec"
     };
 
     int failed = 0;
