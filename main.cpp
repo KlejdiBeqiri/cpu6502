@@ -333,6 +333,42 @@ struct CPU {
             case 0xCC:
                 CMP(memory[ABS()], Y);
                 break;
+            case 0xE6:
+                INC(memory[ZPG()]);
+                break;
+            case 0xF6:
+                INC(memory[ZPX()]);
+                break;
+            case 0xEE:
+                INC(memory[ABS()]);
+                break;;
+            case 0xFE:
+                INC(memory[ABX()]);
+                break;
+            case 0xE8:
+                INC(X);
+                break;
+            case 0xC8:
+                INC(Y);
+                break;
+            case 0xC6:
+                DEC(memory[ZPG()]);
+                break;
+            case 0xD6:
+                DEC(memory[ZPX()]);
+                break;
+            case 0xCE:
+                DEC(memory[ABS()]);
+                break;
+            case 0xDE:
+                DEC(memory[ABX()]);
+                break;
+            case 0xCA:
+                DEC(X);
+                break;
+            case 0x88:
+                DEC(Y);
+                break;
             default:
                 std::cerr << "Unknown opcode 0x" << std::hex << (int)opcode
                           << " at 0x" << (int)static_cast<uint16_t>(PC - 1)
@@ -423,6 +459,16 @@ struct CPU {
         if (memoryContent <= myRegister) PS |= FLAG_C;
 
         if ((myRegister - memoryContent) & 0b10000000) PS |= FLAG_N;
+    }
+
+    void INC(uint8_t &target) {
+        target++;
+        setZN(target);
+    }
+
+    void DEC(uint8_t &target) {
+        target--;
+        setZN(target);
     }
 
     uint16_t wordAddress() {
@@ -594,7 +640,19 @@ int main() {
         // // CPX
         // "e0", "e4", "ec"
         // // CPY
-        "c0", "c4", "cc"
+        // "c0", "c4", "cc"
+        // // INC
+        // "e6", "f6", "ee", "f6",
+        // // INX
+        // "e8",
+        // // INY
+        // "c8"
+        // DEC
+        "c6", "d6", "ce", "de",
+        // DEX
+        "ca",
+        // DEY
+        "88"
     };
 
     int failed = 0;
