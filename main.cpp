@@ -384,6 +384,21 @@ struct CPU {
             case 0x1E:
                 ASL(memory[ABX()]);
                 break;
+            case 0x4A:
+                LSR(A);
+                break;
+            case 0x46:
+                LSR(memory[ZPG()]);
+                break;
+            case 0x56:
+                LSR(memory[ZPX()]);
+                break;
+            case 0x4E:
+                LSR(memory[ABS()]);
+                break;
+            case 0x5E:
+                LSR(memory[ABX()]);
+                break;
             default:
                 std::cerr << "Unknown opcode 0x" << std::hex << (int)opcode
                           << " at 0x" << (int)static_cast<uint16_t>(PC - 1)
@@ -489,6 +504,12 @@ struct CPU {
     void ASL(uint8_t &target) {
         PS = PS & ~FLAG_C | ((target & 0b10000000) >> 7);
         target <<= 1;
+        setZN(target);
+    }
+
+    void LSR(uint8_t &target) {
+        PS = PS & ~FLAG_C | (target & 0b00000001);
+        target >>= 1;
         setZN(target);
     }
 
@@ -675,7 +696,9 @@ int main() {
         // // DEY
         // "88"
         // ASL
-        "0a", "06", "16", "0e", "1e"
+        // "0a", "06", "16", "0e", "1e"
+        // LSR
+        "4a", "46", "56", "4e", "5e"
     };
 
     int failed = 0;
